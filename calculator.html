@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Calculator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #161311;
+  --panel: #1f1b18;
+  --key: #2a251f;
+  --key-hover: #352e26;
+  --amber: #e8923c;
+  --amber-bright: #ffb15e;
+  --amber-dim: #8a5a2c;
+  --text: #f0ebe3;
+  --muted: #8a8077;
+  --op: #3d3329;
+  --shadow: rgba(0,0,0,0.5);
+}
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 50% 0%, #221c17 0%, #161311 60%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  padding: 20px;
+}
+
+.device {
+  width: 380px;
+  background: linear-gradient(160deg, #2b2520, #1a1613);
+  border-radius: 28px;
+  padding: 22px;
+  box-shadow:
+    0 30px 60px var(--shadow),
+    inset 0 1px 0 rgba(255,255,255,0.04),
+    inset 0 -1px 0 rgba(0,0,0,0.4);
+  border: 1px solid #38302a;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 18px;
+}
+
+.brand {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--amber-dim);
+  text-transform: uppercase;
+}
+
+.brand-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  display: inline-block;
+  margin-right: 8px;
+  box-shadow: 0 0 8px var(--amber);
+}
+
+.mode-toggle {
+  display: flex;
+  gap: 2px;
+  background: var(--key);
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.mode-btn {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mode-btn.active {
+  background: var(--amber);
+  color: #1a1613;
+}
+
+/* SCREEN */
+.screen {
+  background: linear-gradient(160deg, #0f0d0b, #131110);
+  border-radius: 18px;
+  padding: 22px 20px 18px;
+  margin-bottom: 18px;
+  box-shadow: inset 0 2px 12px rgba(0,0,0,0.6), inset 0 0 0 1px #2a241e;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  position: relative;
+  overflow: hidden;
+}
+
+.history-strip {
+  font-size: 11px;
+  color: var(--muted);
+  min-height: 14px;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow-x: auto;
+  letter-spacing: 0.3px;
+}
+
+.expression {
+  font-size: 16px;
+  color: var(--amber-dim);
+  min-height: 20px;
+  margin-bottom: 4px;
+  letter-spacing: 0.5px;
+  word-break: break-all;
+}
+
+.result {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 44px;
+  font-weight: 500;
+  color: var(--amber-bright);
+  text-align: right;
+  letter-spacing: 0.5px;
+  text-shadow: 0 0 18px rgba(255,177,94,0.25);
+  word-break: break-all;
+  line-height: 1.1;
+}
+
+.result.error { color: #e85c5c; font-size: 26px; }
+
+/* KEYPAD */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.sci-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.3s ease, opacity 0.3s ease, margin 0.3s ease;
+}
+
+.sci-row.show {
+  max-height: 120px;
+  opacity: 1;
+}
+
+.key {
+  height: 58px;
+  border-radius: 14px;
+  border: none;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 19px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--text);
+  background: linear-gradient(160deg, var(--key), #221e19);
+  box-shadow:
+    0 3px 0 rgba(0,0,0,0.35),
+    inset 0 1px 0 rgba(255,255,255,0.05);
+  transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
+  position: relative;
+}
+
+.key:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+.key:hover { background: linear-gradient(160deg, var(--key-hover), #2a251f); }
+
+.key.sci {
+  font-size: 14px;
+  color: var(--amber-dim);
+  background: linear-gradient(160deg, #251f1a, #1d1916);
+}
+
+.key.op {
+  background: linear-gradient(160deg, var(--op), #2c241b);
+  color: var(--amber);
+}
+
+.key.equals {
+  background: linear-gradient(160deg, var(--amber), #c97a2e);
+  color: #1a1613;
+  font-weight: 700;
+  box-shadow: 0 3px 0 #8a5a2c, inset 0 1px 0 rgba(255,255,255,0.2), 0 0 20px rgba(232,146,60,0.25);
+}
+
+.key.equals:active {
+  box-shadow: 0 1px 0 #8a5a2c, inset 0 1px 0 rgba(255,255,255,0.2);
+}
+
+.key.zero { grid-column: span 2; }
+
+.key.muted { color: var(--muted); font-size: 15px; }
+
+@media (max-width: 420px) {
+  .device { width: 100%; max-width: 360px; }
+  .key { height: 52px; font-size: 17px; }
+}
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="brand-row">
+    <div class="brand"><span class="brand-dot"></span>VOLT</div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="basicModeBtn" onclick="setMode('basic')">BASIC</button>
+      <button class="mode-btn" id="sciModeBtn" onclick="setMode('sci')">SCI</button>
+    </div>
+  </div>
+
+  <div class="screen">
+    <div class="history-strip" id="historyStrip"></div>
+    <div class="expression" id="expression">&nbsp;</div>
+    <div class="result" id="result">0</div>
+  </div>
+
+  <div class="sci-row" id="sciRow">
+    <button class="key sci" onclick="applyFn('sin')">sin</button>
+    <button class="key sci" onclick="applyFn('cos')">cos</button>
+    <button class="key sci" onclick="applyFn('tan')">tan</button>
+    <button class="key sci" onclick="applyFn('sqrt')">√</button>
+    <button class="key sci" onclick="applyFn('log')">log</button>
+    <button class="key sci" onclick="applyFn('ln')">ln</button>
+    <button class="key sci" onclick="inputOp('^')">x^y</button>
+    <button class="key sci" onclick="inputPi()">π</button>
+  </div>
+
+  <div class="keypad">
+    <button class="key muted" onclick="clearAll()">AC</button>
+    <button class="key muted" onclick="deleteLast()">⌫</button>
+    <button class="key muted" onclick="applyFn('percent')">%</button>
+    <button class="key op" onclick="inputOp('÷')">÷</button>
+
+    <button class="key" onclick="inputNum('7')">7</button>
+    <button class="key" onclick="inputNum('8')">8</button>
+    <button class="key" onclick="inputNum('9')">9</button>
+    <button class="key op" onclick="inputOp('×')">×</button>
+
+    <button class="key" onclick="inputNum('4')">4</button>
+    <button class="key" onclick="inputNum('5')">5</button>
+    <button class="key" onclick="inputNum('6')">6</button>
+    <button class="key op" onclick="inputOp('−')">−</button>
+
+    <button class="key" onclick="inputNum('1')">1</button>
+    <button class="key" onclick="inputNum('2')">2</button>
+    <button class="key" onclick="inputNum('3')">3</button>
+    <button class="key op" onclick="inputOp('+')">+</button>
+
+    <button class="key zero" onclick="inputNum('0')">0</button>
+    <button class="key" onclick="inputDot()">.</button>
+    <button class="key equals" onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+let expression = '';
+let history = [];
+
+const exprEl = document.getElementById('expression');
+const resultEl = document.getElementById('result');
+const historyStrip = document.getElementById('historyStrip');
+
+function render(liveResult) {
+  exprEl.textContent = expression || '\u00A0';
+  resultEl.classList.remove('error');
+  if (liveResult !== undefined) {
+    resultEl.textContent = liveResult;
+  }
+}
+
+function tryLivePreview() {
+  if (!expression) { resultEl.textContent = '0'; return; }
+  try {
+    const val = evaluateExpr(expression);
+    if (val !== null && !isNaN(val)) {
+      resultEl.textContent = formatNum(val);
+      return;
+    }
+  } catch(e) {}
+}
+
+function inputNum(n) {
+  expression += n;
+  render();
+  tryLivePreview();
+}
+
+function inputDot() {
+  // prevent multiple dots in current number segment
+  const parts = expression.split(/[\+\-−×÷\^]/);
+  const last = parts[parts.length-1];
+  if (last.includes('.')) return;
+  expression += expression === '' || /[\+\-−×÷\^\(]$/.test(expression) ? '0.' : '.';
+  render();
+}
+
+function inputOp(op) {
+  if (expression === '') return;
+  const last = expression[expression.length-1];
+  if (['+','−','×','÷','^'].includes(last)) {
+    expression = expression.slice(0,-1) + op;
+  } else {
+    expression += op;
+  }
+  render();
+  tryLivePreview();
+}
+
+function inputPi() {
+  expression += 'π';
+  render();
+  tryLivePreview();
+}
+
+function applyFn(fn) {
+  if (fn === 'percent') {
+    if (!expression) return;
+    try {
+      const val = evaluateExpr(expression);
+      expression = formatNum(val / 100);
+      render();
+      tryLivePreview();
+    } catch(e) {}
+    return;
+  }
+  const symbols = { sin: 'sin(', cos: 'cos(', tan: 'tan(', sqrt: '√(', log: 'log(', ln: 'ln(' };
+  expression += symbols[fn];
+  render();
+}
+
+function deleteLast() {
+  expression = expression.slice(0, -1);
+  render();
+  tryLivePreview();
+}
+
+function clearAll() {
+  expression = '';
+  render();
+  resultEl.textContent = '0';
+}
+
+function formatNum(n) {
+  if (Math.abs(n) > 1e12 || (Math.abs(n) < 1e-9 && n !== 0)) return n.toExponential(6);
+  let s = parseFloat(n.toFixed(10)).toString();
+  return s;
+}
+
+function evaluateExpr(expr) {
+  let js = expr
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/−/g, '-')
+    .replace(/π/g, '(Math.PI)')
+    .replace(/√\(/g, 'Math.sqrt(')
+    .replace(/sin\(/g, 'Math.sin(')
+    .replace(/cos\(/g, 'Math.cos(')
+    .replace(/tan\(/g, 'Math.tan(')
+    .replace(/log\(/g, 'Math.log10(')
+    .replace(/ln\(/g, 'Math.log(')
+    .replace(/\^/g, '**');
+
+  // auto-close parens
+  const open = (js.match(/\(/g) || []).length;
+  const close = (js.match(/\)/g) || []).length;
+  js += ')'.repeat(Math.max(0, open - close));
+
+  // basic safety: only allow expected characters
+  if (!/^[0-9+\-*/.()%\sMathsincoltgPIqr,]*$/.test(js)) throw new Error('invalid');
+
+  // eslint-disable-next-line no-eval
+  const val = eval(js);
+  return val;
+}
+
+function calculate() {
+  if (!expression) return;
+  try {
+    const val = evaluateExpr(expression);
+    if (val === undefined || val === null || isNaN(val) || !isFinite(val)) {
+      throw new Error('bad result');
+    }
+    const display = formatNum(val);
+    history.unshift(`${expression} = ${display}`);
+    history = history.slice(0, 5);
+    historyStrip.textContent = history[1] ? history[1] : '';
+    expression = display;
+    resultEl.textContent = display;
+    exprEl.textContent = '\u00A0';
+  } catch (e) {
+    resultEl.textContent = 'Error';
+    resultEl.classList.add('error');
+    expression = '';
+  }
+}
+
+function setMode(mode) {
+  const sciRow = document.getElementById('sciRow');
+  const basicBtn = document.getElementById('basicModeBtn');
+  const sciBtn = document.getElementById('sciModeBtn');
+  if (mode === 'sci') {
+    sciRow.classList.add('show');
+    sciBtn.classList.add('active');
+    basicBtn.classList.remove('active');
+  } else {
+    sciRow.classList.remove('show');
+    basicBtn.classList.add('active');
+    sciBtn.classList.remove('active');
+  }
+}
+
+// keyboard support
+document.addEventListener('keydown', (e) => {
+  if (/[0-9]/.test(e.key)) inputNum(e.key);
+  else if (e.key === '.') inputDot();
+  else if (e.key === '+') inputOp('+');
+  else if (e.key === '-') inputOp('−');
+  else if (e.key === '*') inputOp('×');
+  else if (e.key === '/') inputOp('÷');
+  else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calculate(); }
+  else if (e.key === 'Backspace') deleteLast();
+  else if (e.key === 'Escape') clearAll();
+});
+</script>
+</body>
+</html>
